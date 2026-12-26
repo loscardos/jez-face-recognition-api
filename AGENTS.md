@@ -1,82 +1,41 @@
-# Face Recognition API AI Guide
+# sz-face-recognition-api
 
-`sz-face-recognition-api` is a private FastAPI service for JEZ attendance face
-identity checks. It is frozen by default under the current workspace policy
-unless an explicit biometric/support-app task opens the scope.
+Project: face-recognition
+Repository: sz-face-recognition-api
+Maintained: yes (active production supporting service; hosted as `jez-face-api` on UpCloud ATS `meet.zona-karya.id`)
 
-## Control Plane
+## Responsibility
 
-Read these before changing code:
+Owns private FastAPI endpoints for JEZ staff attendance face registration, identification, verification, quality checks, and in-memory embedding cache backed by InsightFace (`buffalo_m`) and ONNXRuntime. Actively consumed in production by `jez_sistem` (`FaceRecognitionService`).
 
-1. `../AGENTS.md`
-2. `../sz-all-projects/AGENTS.md`
-3. `../sz-all-projects/status.yml`
-4. `../sz-all-projects/migration/freeze-lift-decision.yml`
-5. `../sz-all-projects/migration/parallel-workstream-freeze-lift.yml`
-6. `../sz-all-projects/projects/sz-face-recognition-api/ai-context.yml`
-7. `../sz-all-projects/projects/sz-face-recognition-api/project.yml`
-8. `../sz-all-projects/projects/sz-face-recognition-api/status.yml`
-9. `../sz-all-projects/projects/sz-face-recognition-api/contracts.yml`
-10. `../sz-all-projects/projects/sz-face-recognition-api/change-impact.yml`
-11. `../sz-all-projects/projects/sz-face-recognition-api/plans/plan-registry.yml`
-12. `../sz-all-projects/projects/sz-face-recognition-api/backlog.yml`
-13. `../sz-all-projects/projects/sz-face-recognition-api/evidence.yml`
+Does **not** own Laravel attendance business workflows, HR records, or IAM authentication/authorization. Integrate strictly through explicit internal HTTP contracts.
 
-Do not use archived `sz-projects-managements` docs as active guidance.
+## Code Layout
 
-## Scope
+- `src/jez_face_api/app.py` — FastAPI app factory
+- `src/jez_face_api/config.py` — environment settings (`INTERNAL_API_TOKEN`, thresholds, InsightFace config)
+- `src/jez_face_api/security.py` — `X-Internal-Token` request guard
+- `src/jez_face_api/routes/faces.py` — `/health`, `/status`, `/register`, `/identify`, `/verify`, cache reload
+- `src/jez_face_api/recognition/` — InsightFace backend and cosine matching logic
+- `src/jez_face_api/cache.py` — in-memory user embedding template cache
+- `src/jez_face_api/integrations/laravel.py` — sync client to `jez_sistem`
+- `tests/` — unit tests (`test_security.py`, `test_api_contract.py`, `test_matching.py`)
 
-- Owns face registration, identification, verification, quality checks,
-  embedding cache behavior, and private FastAPI endpoints.
-- Uses InsightFace `buffalo_m`, ONNXRuntime, cached embeddings, and vectorized
-  matching.
-- DeepFace/TensorFlow support has been removed; old DeepFace embeddings require
-  re-enrollment before production use.
-- Does not own Laravel attendance business workflow or IAM. Integrate through
-  explicit contracts only.
+## Hard Invariants
+
+- Protected face endpoints require `X-Internal-Token`; **never** ship or accept placeholder tokens (`change-this-in-production`) in production.
+- DeepFace/TensorFlow has been removed; do not re-introduce DeepFace dependencies or weights.
+- `.env` is local runtime state. Never commit real tokens, biometric photos, embeddings, logs, or model caches.
+- Follow workspace root `../AGENTS.md` for effect lanes (L0–L3) and explicit approval before any production deployment or live biometric data change.
 
 ## Commands
 
 ```bash
+python -m pytest
+python -m ruff check .
 scripts/setup.sh
 scripts/start.sh
 scripts/smoke_test.sh
-python -m pytest
-python -m ruff check .
 curl http://127.0.0.1:8000/health
 docker build -t jez-face-recognition-api:$(git rev-parse --short HEAD) .
-```
-
-`scripts/setup.sh` creates `.venv`, installs `requirements.txt`, copies
-`.env.example` to `.env` when missing, and creates local `logs` and `face_data`
-directories.
-
-## Configuration And Secrets
-
-- Protected face endpoints require `X-Internal-Token`.
-- `.env` is local runtime state. Do not commit real tokens, biometric data,
-  face images, embeddings, logs, or model-cache artifacts.
-- Do not read or copy local `.env` during metadata-only work.
-- `.env.example` values are placeholders only; replace
-  `change-this-in-production` before any real deployment.
-
-## Tests
-
-Tests live under `tests/`:
-
-- `tests/test_security.py`
-- `tests/test_api_contract.py`
-- `tests/test_matching.py`
-
-Use focused pytest paths for narrow behavior changes.
-
-## Docs Gate
-
-Any approved change must update the relevant status, backlog, evidence, and
-change-impact docs under `../sz-all-projects/projects/sz-face-recognition-api/`,
-then run:
-
-```bash
-cd ../sz-all-projects
-python3 scripts/validate_docs.py --mode archive_ready --root .
 ```
