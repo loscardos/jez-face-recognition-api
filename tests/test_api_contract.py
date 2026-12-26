@@ -1,9 +1,15 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from jez_face_api.app import create_app
 from jez_face_api.cache import FaceTemplateSnapshot
 from jez_face_api.config import settings
 from jez_face_api.recognition.base import FaceEmbedding
+
+
+@pytest.fixture(autouse=True)
+def _configure_test_internal_token(monkeypatch):
+    monkeypatch.setattr(settings, "INTERNAL_API_TOKEN", "test-internal-token-32bytes-valid")
 
 
 class FakeBackend:

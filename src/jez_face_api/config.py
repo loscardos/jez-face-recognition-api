@@ -14,7 +14,7 @@ class Settings:
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
     LARAVEL_API_URL: str = os.getenv("LARAVEL_API_URL", "http://localhost:8000/api")
     LARAVEL_API_TOKEN: str = os.getenv("LARAVEL_API_TOKEN", "")
-    INTERNAL_API_TOKEN: str = os.getenv("INTERNAL_API_TOKEN", "change-this-in-production")
+    INTERNAL_API_TOKEN: str = os.getenv("INTERNAL_API_TOKEN", "")
     CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173")
     FACE_BACKEND: str = os.getenv("FACE_BACKEND", "insightface")
     MIN_DETECTION_CONFIDENCE: float = float(os.getenv("MIN_DETECTION_CONFIDENCE", "0.8"))
