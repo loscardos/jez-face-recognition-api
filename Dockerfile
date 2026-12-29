@@ -26,4 +26,7 @@ COPY main.py ./
 
 EXPOSE 8000
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3).read()" || exit 1
+
 CMD ["python", "-m", "uvicorn", "jez_face_api.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

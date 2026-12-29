@@ -15,6 +15,8 @@ class Settings:
     LARAVEL_API_URL: str = os.getenv("LARAVEL_API_URL", "http://localhost:8000/api")
     LARAVEL_API_TOKEN: str = os.getenv("LARAVEL_API_TOKEN", "")
     INTERNAL_API_TOKEN: str = os.getenv("INTERNAL_API_TOKEN", "")
+    SYSTEM_HEALTH_READ_TOKEN: str = os.getenv("SYSTEM_HEALTH_READ_TOKEN", "")
+    FACE_PRELOAD_MODEL: bool = os.getenv("FACE_PRELOAD_MODEL", "false").lower() == "true"
     CORS_ORIGINS: str = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5173")
     FACE_BACKEND: str = os.getenv("FACE_BACKEND", "insightface")
     MIN_DETECTION_CONFIDENCE: float = float(os.getenv("MIN_DETECTION_CONFIDENCE", "0.8"))

@@ -70,16 +70,37 @@ def model_info() -> dict:
     return _backend.model_info()
 
 
+def backend_status_snapshot() -> tuple[str, bool, str | None]:
+    if _backend is None:
+        return ("cold", False, None)
+    if isinstance(_backend, UnavailableBackend):
+        return ("unavailable", False, str(_backend.error))
+    info = _backend.model_info()
+    loaded = bool(info.get("loaded", True))
+    return ("loaded" if loaded else "unavailable", loaded, info.get("error"))
+
+
 @router.get("/status")
 def status() -> dict:
     snapshot = face_template_cache.snapshot()
+    backend_state, model_loaded, _ = backend_status_snapshot()
+    info = model_info()
+    cached_count = len(snapshot.user_ids)
+    if backend_state == "unavailable":
+        service_status = "unavailable"
+    elif cached_count == 0:
+        service_status = "degraded"
+    else:
+        service_status = "operational"
     return {
-        "status": "operational",
+        "status": service_status,
         "service": "JEZ Face Recognition API",
         "version": "0.1.0",
-        "model": model_info().get("model_name", "unknown"),
-        "backend": model_info().get("backend", settings.FACE_BACKEND),
-        "cached_templates": len(snapshot.user_ids),
+        "model": info.get("model_name", "unknown"),
+        "backend": info.get("backend", settings.FACE_BACKEND),
+        "backend_state": backend_state,
+        "model_loaded": model_loaded,
+        "cached_templates": cached_count,
         "cache_fingerprint": snapshot.fingerprint,
         "face_threshold": settings.FACE_AUTO_MATCH_THRESHOLD,
     }
